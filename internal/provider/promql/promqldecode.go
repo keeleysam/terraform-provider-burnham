@@ -24,7 +24,7 @@ func (f *PromQLDecodeFunction) Metadata(_ context.Context, _ function.MetadataRe
 
 func (f *PromQLDecodeFunction) Definition(_ context.Context, _ function.DefinitionRequest, resp *function.DefinitionResponse) {
 	resp.Definition = function.Definition{
-		Summary:             "Parse a PromQL query into a promqlencode data tree",
+		Summary:             "Decode a PromQL query into a promqlencode data tree",
 		MarkdownDescription: promqldecodeDescription,
 		Parameters: []function.Parameter{
 			function.StringParameter{
