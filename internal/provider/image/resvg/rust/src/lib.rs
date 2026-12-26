@@ -1,7 +1,7 @@
 use std::slice;
 
 use tiny_skia::{Pixmap, Transform};
-use usvg::{Options, Tree};
+use usvg::{fontdb, FontdbResolver, Options, Resolvers, Tree};
 
 /// Allocate `len` bytes in wasm linear memory and hand the pointer to the host.
 /// Uses an exact-capacity Vec so `dealloc` is sound.
@@ -51,10 +51,9 @@ pub extern "C" fn render(
 
     let svg: &[u8] = unsafe { slice::from_raw_parts(svg_ptr, svg_len) };
 
-    let mut opt = Options::default();
+    let mut db = fontdb::Database::new();
     if !fonts_ptr.is_null() && fonts_len > 0 {
         let blob: &[u8] = unsafe { slice::from_raw_parts(fonts_ptr, fonts_len) };
-        let db = opt.fontdb_mut();
         let mut off = 0usize;
         while off + 4 <= blob.len() {
             let n =
@@ -71,15 +70,19 @@ pub extern "C" fn render(
     // always bundles Noto Sans / Serif / Sans Mono, and routes named web-safe
     // fonts (Arial, Times New Roman, Courier New, ...) to the Liberation families
     // via an alias map applied before the SVG reaches this shim.
-    {
-        let db = opt.fontdb_mut();
-        db.set_sans_serif_family("Noto Sans");
-        db.set_serif_family("Noto Serif");
-        db.set_monospace_family("Noto Sans Mono");
-    }
+    db.set_sans_serif_family("Noto Sans");
+    db.set_serif_family("Noto Serif");
+    db.set_monospace_family("Noto Sans Mono");
+
+    let fonts = FontdbResolver::new(move || db);
+    let resolvers = Resolvers {
+        font: &fonts,
+        ..Resolvers::default()
+    };
+    let mut opt = Options::default();
     opt.font_family = "Noto Sans".to_string();
 
-    let tree: Tree = match Tree::from_data(svg, &opt) {
+    let tree: Tree = match Tree::from_data(svg, &opt, &resolvers) {
         Ok(t) => t,
         Err(_) => return std::ptr::null_mut(),
     };

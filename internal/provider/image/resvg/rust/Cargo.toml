@@ -9,7 +9,7 @@ crate-type = ["cdylib"]
 
 [dependencies]
 resvg     = { version = "0.51", default-features = false, features = ["text", "raster-images"] }
-usvg      = { version = "0.51", default-features = false, features = ["text"] }
+usvg      = { version = "0.51", default-features = false, features = ["text", "fontdb"] }
 tiny-skia = { version = "0.12" }
 
 [profile.release]

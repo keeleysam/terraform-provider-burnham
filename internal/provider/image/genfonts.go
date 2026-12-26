@@ -26,10 +26,10 @@ import (
 
 // Pinned upstream release refs.
 const (
-	emojiRef        = "v2.051"           // github.com/googlefonts/noto-emoji release tag
-	notoSansRef     = "NotoSans-v2.015"  // github.com/notofonts/latin-greek-cyrillic tags
-	notoSerifRef    = "NotoSerif-v2.015" // (per-family, tag == asset basename)
-	notoSansMonoRef = "NotoSansMono-v2.014"
+	emojiRef        = "v2026-09-24-unicode18_0" // github.com/googlefonts/noto-emoji release tag
+	notoSansRef     = "NotoSans-v2.015"         // github.com/notofonts/latin-greek-cyrillic tags
+	notoSerifRef    = "NotoSerif-v2.015"        // (per-family, tag == asset basename)
+	notoSansMonoRef = "NotoSansMono-v2.015"
 )
 
 // An output is one .ttf written to disk. zipEntry is the exact path inside the
@@ -52,8 +52,8 @@ func lgcZip(tag string) string {
 
 var manifest = []source{
 	{
-		url:     "https://github.com/googlefonts/noto-emoji/raw/" + emojiRef + "/fonts/Noto-COLRv1.ttf",
-		outputs: []output{{dest: "fonts/Noto-COLRv1.ttf", sha256: "0ae57fe58645638523ba35f388d93739d292539a9acb84df5700c81b1e1a28d2"}},
+		url:     "https://github.com/googlefonts/noto-emoji/raw/" + emojiRef + "/2D/fonts/Noto-COLRv1.ttf",
+		outputs: []output{{dest: "fonts/Noto-COLRv1.ttf", sha256: "b8e25ea68db82f9e4d0aee921f4420be2be39887bd5c893a2ad98710531f9d0c"}},
 	},
 	{
 		url: lgcZip(notoSansRef),
@@ -72,7 +72,7 @@ var manifest = []source{
 	{
 		url: lgcZip(notoSansMonoRef),
 		outputs: []output{
-			{dest: "fonts/NotoSansMono.ttf", zipEntry: "NotoSansMono/googlefonts/variable/NotoSansMono[wdth,wght].ttf", sha256: "2cb2adb378a8f574213e23df697050b83c54c27df465a2015552740b2769a081"},
+			{dest: "fonts/NotoSansMono.ttf", zipEntry: "NotoSansMono/googlefonts/variable-ttf/NotoSansMono[wdth,wght].ttf", sha256: "6ad0db2cdfbd3ff69c35668aa659508460e8abddb40e3d9b306ee1392c397ddc"},
 		},
 	},
 }

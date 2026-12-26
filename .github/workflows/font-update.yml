@@ -56,7 +56,8 @@ jobs:
             cur=$(grep -oE "$k *= *\"[^\"]+\"" "$file" | sed -E "s/.*\"(.+)\"/\1/")
             echo "$k: current=$cur latest=$new"
             if [ "$cur" != "$new" ]; then
-              sed -i "s/$k = \"$cur\"/$k = \"$new\"/" "$file"
+              # gofmt pads the `=` to align the const block, so match any run of spaces.
+              sed -i -E "s/($k *= *)\"$cur\"/\1\"$new\"/" "$file"
               changed=true
               bumps="$bumps- $k: $cur -> $new"$'\n'
             fi
@@ -67,8 +68,9 @@ jobs:
           # apply it and retry until it verifies (bounded by the font count).
           for _ in $(seq 1 10); do
             if out=$(go generate ./internal/provider/image 2>&1); then break; fi
-            newsha=$(echo "$out" | grep -oE 'got [0-9a-f]{64}' | head -1 | cut -d' ' -f2)
-            oldsha=$(echo "$out" | grep -oE 'want [0-9a-f]{64}' | head -1 | cut -d' ' -f2)
+            # A failure other than a checksum mismatch (e.g. a 404) has nothing to grep: don't let pipefail exit before the output is printed.
+            newsha=$(echo "$out" | grep -oE 'got [0-9a-f]{64}' | head -1 | cut -d' ' -f2 || true)
+            oldsha=$(echo "$out" | grep -oE 'want [0-9a-f]{64}' | head -1 | cut -d' ' -f2 || true)
             if [ -z "$newsha" ] || [ -z "$oldsha" ]; then echo "$out"; exit 1; fi
             sed -i "s/$oldsha/$newsha/" "$file"
           done
