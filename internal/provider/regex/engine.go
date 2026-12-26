@@ -14,8 +14,8 @@ import (
 	"io"
 	"sync"
 
+	"github.com/keeleysam/terraform-burnham/internal/wasmrt"
 	"github.com/tetratelabs/wazero"
-	"github.com/tetratelabs/wazero/imports/wasi_snapshot_preview1"
 )
 
 //go:embed pcre.wasm
@@ -63,18 +63,9 @@ func ensureCompiled(ctx context.Context) error {
 	if compiled != nil {
 		return nil
 	}
-	// WithCloseOnContextDone makes wazero honor context cancellation during wasm
-	// execution: if Terraform cancels the plan, an in-flight call is interrupted
-	// rather than running to completion on a pinned core.
-	rt := wazero.NewRuntimeWithConfig(ctx, wazero.NewRuntimeConfig().WithCloseOnContextDone(true))
-	if _, err := wasi_snapshot_preview1.Instantiate(ctx, rt); err != nil {
-		rt.Close(ctx)
-		return fmt.Errorf("instantiate WASI: %w", err)
-	}
-	c, err := rt.CompileModule(ctx, wasmBytes)
+	rt, c, err := wasmrt.Compile(ctx, wasmBytes, wazero.NewRuntimeConfig())
 	if err != nil {
-		rt.Close(ctx)
-		return fmt.Errorf("compile wasm module: %w", err)
+		return err
 	}
 	runtime, compiled = rt, c
 	return nil
@@ -86,7 +77,13 @@ func runOp(ctx context.Context, op uint32, pattern, input, replacement string) (
 	if err := ensureCompiled(ctx); err != nil {
 		return nil, err
 	}
+	return wasmrt.Detached(ctx, func(ctx context.Context) (json.RawMessage, error) {
+		return callWasm(ctx, op, pattern, input, replacement)
+	})
+}
 
+// callWasm instantiates the module, runs one operation in it, and decodes the result envelope.
+func callWasm(ctx context.Context, op uint32, pattern, input, replacement string) (json.RawMessage, error) {
 	cfg := wazero.NewModuleConfig().
 		WithName("").
 		WithStartFunctions("_initialize").

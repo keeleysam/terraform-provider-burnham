@@ -14,9 +14,9 @@ import (
 	"io"
 	"sync"
 
+	"github.com/keeleysam/terraform-burnham/internal/wasmrt"
 	"github.com/tetratelabs/wazero"
 	"github.com/tetratelabs/wazero/api"
-	"github.com/tetratelabs/wazero/imports/wasi_snapshot_preview1"
 )
 
 //go:embed svg_render.wasm
@@ -34,16 +34,9 @@ var (
 // own linear memory), so concurrent renders do not share state.
 func ensureCompiled(ctx context.Context) error {
 	initOnce.Do(func() {
-		rt := wazero.NewRuntimeWithConfig(ctx, wazero.NewRuntimeConfig())
-		if _, err := wasi_snapshot_preview1.Instantiate(ctx, rt); err != nil {
-			initErr = fmt.Errorf("instantiate WASI: %w", err)
-			rt.Close(ctx)
-			return
-		}
-		c, err := rt.CompileModule(ctx, wasmBytes)
+		rt, c, err := wasmrt.Compile(ctx, wasmBytes, wazero.NewRuntimeConfig())
 		if err != nil {
-			initErr = fmt.Errorf("compile wasm module: %w", err)
-			rt.Close(ctx)
+			initErr = err
 			return
 		}
 		runtime, compiled = rt, c

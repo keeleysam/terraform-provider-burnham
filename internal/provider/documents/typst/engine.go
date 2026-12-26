@@ -16,8 +16,8 @@ import (
 	"io"
 	"sync"
 
+	"github.com/keeleysam/terraform-burnham/internal/wasmrt"
 	"github.com/tetratelabs/wazero"
-	"github.com/tetratelabs/wazero/imports/wasi_snapshot_preview1"
 )
 
 //go:embed typst.wasm
@@ -46,16 +46,9 @@ func ensureCompiled(ctx context.Context) error {
 	if compiled != nil {
 		return nil
 	}
-	// WithCloseOnContextDone lets wazero interrupt a running compile if Terraform cancels the plan.
-	rt := wazero.NewRuntimeWithConfig(ctx, wazero.NewRuntimeConfig().WithCloseOnContextDone(true))
-	if _, err := wasi_snapshot_preview1.Instantiate(ctx, rt); err != nil {
-		rt.Close(ctx)
-		return fmt.Errorf("instantiate WASI: %w", err)
-	}
-	c, err := rt.CompileModule(ctx, wasmBytes)
+	rt, c, err := wasmrt.Compile(ctx, wasmBytes, wazero.NewRuntimeConfig())
 	if err != nil {
-		rt.Close(ctx)
-		return fmt.Errorf("compile wasm module: %w", err)
+		return err
 	}
 	runtime, compiled = rt, c
 	return nil
@@ -102,7 +95,9 @@ func Render(ctx context.Context, req Request) ([][]byte, error) {
 		return nil, fmt.Errorf("marshal request: %w", err)
 	}
 
-	respBytes, err := callWasm(ctx, reqBytes)
+	respBytes, err := wasmrt.Detached(ctx, func(ctx context.Context) ([]byte, error) {
+		return callWasm(ctx, reqBytes)
+	})
 	if err != nil {
 		return nil, err
 	}
