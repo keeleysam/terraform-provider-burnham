@@ -7,9 +7,10 @@ on:
 permissions:
   contents: read
 
-# Four parallel jobs:
+# Five parallel jobs:
 #   - build:      `go build ./...` + `go vet ./...`. Fast-fail for the common "I broke compilation" case so contributors don't wait the full ~3-5 min `test` cycle to see a missing-import error.
 #   - test:       build, vet, the full TF_ACC=1 acceptance suite, coverage. Repeats the build/vet for self-containment so this job is also runnable in isolation.
+#   - clippy:     lint the three Rust wasm shims with `cargo clippy`, treating every warning as an error.
 #   - generate:   regenerate docs/ and pi_packed.bin, fail if either drifts.
 #   - goreleaser: `goreleaser build --snapshot --single-target` to exercise the release path (config parse, the `before` hooks that build the wasm engines, the go:embed, the binary build) on every branch push. Release.yml only runs on a `v*` tag, so without this a release-only break (a bad .goreleaser.yml, a missing wasm toolchain step, an embed that isn't generated in time) stays invisible until you cut a tag. This surfaces it here instead. `--single-target` builds only the runner's platform: the binary is CGO-free pure Go so per-platform cross-compilation effectively never breaks on its own, and the full goos/goarch matrix is still validated at release time.
 # The Chudnovsky regen for pi_packed.bin takes ~80s on Actions runners — splitting it off keeps the generate-drift feedback loop separate from the acceptance pass.
@@ -117,6 +118,36 @@ jobs:
           TF_ACC_TERRAFORM_PATH: ${{ steps.setup-terraform.outputs.terraform-path }}
       - name: Combined coverage across all internal packages
         run: go tool cover -func=coverage.out | tail -1
+
+  clippy:
+    runs-on: ubuntu-26.04-arm
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-wasip1
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            internal/provider/regex/rust
+            internal/provider/image/resvg/rust
+            internal/provider/documents/typst/rust
+          shared-key: wasm
+          save-if: false
+      # One step per crate so a failure names the shim. `!cancelled()` lets the later ones run after an earlier one fails.
+      - name: Lint regex shim
+        working-directory: internal/provider/regex/rust
+        run: cargo clippy --release --locked --target wasm32-wasip1 -- -D warnings
+      - name: Lint SVG shim
+        if: ${{ !cancelled() }}
+        working-directory: internal/provider/image/resvg/rust
+        run: cargo clippy --release --locked --target wasm32-wasip1 -- -D warnings
+      - name: Lint Typst shim
+        if: ${{ !cancelled() }}
+        working-directory: internal/provider/documents/typst/rust
+        run: cargo clippy --release --locked --target wasm32-wasip1 -- -D warnings
 
   generate:
     runs-on: ubuntu-26.04-arm
@@ -300,7 +331,7 @@ jobs:
   # Auth: dependabot-triggered runs get a read-only GITHUB_TOKEN, so the approve/merge use DEPENDABOT_PAT (a
   # Dependabot secret, available because this runs in the dependabot pull_request context).
   auto-merge:
-    needs: [build, test, generate, goreleaser, pi-drift]
+    needs: [build, clippy, test, generate, goreleaser, pi-drift]
     if: github.event_name == 'pull_request' && github.actor == 'dependabot[bot]'
     runs-on: ubuntu-26.04-arm
     timeout-minutes: 5

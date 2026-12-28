@@ -15,8 +15,11 @@ pub extern "C" fn alloc(len: usize) -> *mut u8 {
 
 /// Free a buffer previously returned by `alloc` (or by `render`). `len` MUST be
 /// the length that was allocated (capacity == len, matching `alloc`).
+///
+/// # Safety
+/// `ptr` must be null, or a buffer of exactly `len` bytes returned by this module that has not been freed yet.
 #[no_mangle]
-pub extern "C" fn dealloc(ptr: *mut u8, len: usize) {
+pub unsafe extern "C" fn dealloc(ptr: *mut u8, len: usize) {
     if ptr.is_null() || len == 0 {
         return;
     }
@@ -28,8 +31,11 @@ pub extern "C" fn dealloc(ptr: *mut u8, len: usize) {
 /// Render SVG -> PNG. Returns a pointer to the PNG bytes (length written to
 /// *out_len_ptr), or null on failure. Fonts are a framed blob of repeated
 /// [u32 LE len][bytes].
+///
+/// # Safety
+/// every pointer must be null or valid for the length passed with it, and `out_len_ptr` must be null or writable.
 #[no_mangle]
-pub extern "C" fn render(
+pub unsafe extern "C" fn render(
     svg_ptr: *const u8,
     svg_len: usize,
     fonts_ptr: *const u8,
@@ -79,8 +85,10 @@ pub extern "C" fn render(
         font: &fonts,
         ..Resolvers::default()
     };
-    let mut opt = Options::default();
-    opt.font_family = "Noto Sans".to_string();
+    let opt = Options {
+        font_family: "Noto Sans".to_string(),
+        ..Options::default()
+    };
 
     let tree: Tree = match Tree::from_data(svg, &opt, &resolvers) {
         Ok(t) => t,

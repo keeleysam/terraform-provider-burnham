@@ -13,8 +13,11 @@ pub extern "C" fn alloc(len: usize) -> *mut u8 {
 }
 
 /// Free a buffer previously returned by `alloc` (or `run`). `len` must match.
+///
+/// # Safety
+/// `ptr` must be null, or a buffer of exactly `len` bytes returned by this module that has not been freed yet.
 #[no_mangle]
-pub extern "C" fn dealloc(ptr: *mut u8, len: usize) {
+pub unsafe extern "C" fn dealloc(ptr: *mut u8, len: usize) {
     if ptr.is_null() || len == 0 {
         return;
     }
@@ -41,8 +44,11 @@ fn as_str<'a>(ptr: *const u8, len: usize) -> Result<&'a str, String> {
 /// op: 0 = is_match (bool), 1 = captures (object of numbered + named groups, or
 /// null), 2 = find_all (array of full matches), 3 = replace_all (string;
 /// replacement supports $1 / ${name}), 4 = split (array).
+///
+/// # Safety
+/// every pointer must be null or valid for the length passed with it, and `out_len` must be null or writable.
 #[no_mangle]
-pub extern "C" fn run(
+pub unsafe extern "C" fn run(
     op: u32,
     pat_ptr: *const u8,
     pat_len: usize,

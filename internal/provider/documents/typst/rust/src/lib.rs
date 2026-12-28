@@ -32,8 +32,11 @@ pub extern "C" fn alloc(len: usize) -> *mut u8 {
 }
 
 /// Free a buffer previously returned by `alloc` (or `run`). `len` must match.
+///
+/// # Safety
+/// `ptr` must be null, or a buffer of exactly `len` bytes returned by this module that has not been freed yet.
 #[no_mangle]
-pub extern "C" fn dealloc(ptr: *mut u8, len: usize) {
+pub unsafe extern "C" fn dealloc(ptr: *mut u8, len: usize) {
     if ptr.is_null() || len == 0 {
         return;
     }
@@ -51,8 +54,11 @@ fn as_bytes<'a>(ptr: *const u8, len: usize) -> &'a [u8] {
 
 /// run compiles the requested Typst document and returns the JSON envelope described above. The
 /// length is written to `out_len`.
+///
+/// # Safety
+/// every pointer must be null or valid for the length passed with it, and `out_len` must be null or writable.
 #[no_mangle]
-pub extern "C" fn run(req_ptr: *const u8, req_len: usize, out_len: *mut usize) -> *mut u8 {
+pub unsafe extern "C" fn run(req_ptr: *const u8, req_len: usize, out_len: *mut usize) -> *mut u8 {
     let envelope = match compute(as_bytes(req_ptr, req_len)) {
         Ok(pages) => serde_json::json!({ "pages": pages }),
         Err(e) => serde_json::json!({ "error": e }),
@@ -158,8 +164,10 @@ fn compute(req: &[u8]) -> Result<Vec<String>, String> {
             Ok(vec![B64.encode(pdf)])
         }
         "png" => {
-            let mut ro = typst_render::RenderOptions::default();
-            ro.pixel_per_pt = Scalar::new(ppi / 72.0);
+            let ro = typst_render::RenderOptions {
+                pixel_per_pt: Scalar::new(ppi / 72.0),
+                ..Default::default()
+            };
             let mut out = Vec::with_capacity(pages.len());
             for p in pages {
                 let pm = typst_render::render(p, &ro);
