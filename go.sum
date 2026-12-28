@@ -364,10 +364,10 @@ github.com/tetratelabs/wazero v1.12.0 h1:DuWcpNu/FzgEXgGBDp8J1Spc+CWOvvtvVyjKlaZ
 github.com/tetratelabs/wazero v1.12.0/go.mod h1:LvKtzl2RqO4gyF27BiXU+nKAjcV8f38U+kP/q2vgxh0=
 github.com/theory/jsonpath v0.20.0 h1:aaCHmrs+cJ9EddTBWCbislOpFl/DUOiD4yUDKvfIFy8=
 github.com/theory/jsonpath v0.20.0/go.mod h1:Nit3A9Rdrcwjdpv7MamsDzAqwcbz1UjD8/QK0XC3DN4=
-github.com/tidwall/gjson v1.22.1 h1:7Pb2Vb+GahAqKUJJL3BwwjteySe1tmxWFLx8gJswsfI=
-github.com/tidwall/gjson v1.22.1/go.mod h1:rbwGBUhZrD09+6ibCTG3tKjaCn0uvSI30rR5sv0sS/Y=
-github.com/tidwall/match v1.2.2 h1:/Di2ayzKfDZxY4yceoenMLEpBlWiA+8Rl1ExGGvthU0=
-github.com/tidwall/match v1.2.2/go.mod h1:eRSPERbgtNPcGhD8UCthc6PmLEQXEWd3PRB5JTxsfmM=
+github.com/tidwall/gjson v1.22.2 h1:AlQkGFBbKQkRpU5F7VeHZz66aai/QZLfQlqhQjvnwI4=
+github.com/tidwall/gjson v1.22.2/go.mod h1:+wDZkE4V8QFjojE2MlDrNjac7Y6B8iYqy1x1ZnRPKiM=
+github.com/tidwall/match v1.2.3 h1:6dLWMN3tdDduFuDI+A8hksuu8mGlZoLPseQsBTvZYls=
+github.com/tidwall/match v1.2.3/go.mod h1:eRSPERbgtNPcGhD8UCthc6PmLEQXEWd3PRB5JTxsfmM=
 github.com/tidwall/pretty v1.4.0 h1:fUmgMQ1OUoqKok56JiOeWX4FHsjzTjksj7Dqbq6F6Vg=
 github.com/tidwall/pretty v1.4.0/go.mod h1:Qu+O3Hs0GXWhAXoTaso/gI+GMI/sEOJHXRF09TsOkoI=
 github.com/vmihailenco/msgpack v3.3.3+incompatible/go.mod h1:fy3FlTQTDXWkZ7Bh6AcGMlsjHatGryHQYUTf1ShIgkk=
