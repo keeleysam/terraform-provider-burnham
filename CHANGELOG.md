@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Performance
+- `pcre_replace` with group references (`$1`, `${name}`) now scales linearly with input size instead of quadratically: a 1.4 MB input dropped from about 3 s to well under 0.2 s.
 - The WebAssembly-backed functions (`pcre_*`, `svg_render`, `typst_*`) now cache compiled code on disk, in `terraform-provider-burnham/wazero` under the user cache directory (`~/Library/Caches` on macOS, `$XDG_CACHE_HOME` or `~/.cache` on Linux, `%LocalAppData%` on Windows), so only the first run compiles them. The directory is safe to delete, old entries are not pruned automatically, and if it can't be used the modules are compiled in memory as before.
 - `pcre_*` and `typst_*` calls run several times faster. Cancelling a run still returns straight away, but a call already in progress now finishes in the background until the provider process exits.
 

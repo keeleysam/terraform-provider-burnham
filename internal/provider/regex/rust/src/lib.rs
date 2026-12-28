@@ -1,6 +1,7 @@
+use std::borrow::Cow;
 use std::slice;
 
-use fancy_regex::Regex;
+use fancy_regex::{Captures, Regex, Replacer};
 use serde_json::{json, Value};
 
 /// Allocate `len` bytes in wasm linear memory for the host. Paired with `dealloc`.
@@ -83,6 +84,27 @@ pub unsafe extern "C" fn run(
     out
 }
 
+/*
+Expands each replacement into a scratch buffer before appending it to the output. fancy-regex's own &str replacer expands straight into the output and then re-validates the whole of it as UTF-8 (Expander::append_expansion), once per match, which makes replacing quadratic in the output size.
+*/
+struct Scratch<'a> {
+    template: &'a str,
+    buf: String,
+}
+
+impl Replacer for Scratch<'_> {
+    fn replace_append(&mut self, caps: &Captures<'_, str>, dst: &mut String) {
+        self.buf.clear();
+        caps.expand(self.template, &mut self.buf);
+        dst.push_str(&self.buf);
+    }
+
+    // Keeps the capture-free fast path for templates with no group references.
+    fn no_expansion(&mut self) -> Option<Cow<'_, str>> {
+        self.template.no_expansion()
+    }
+}
+
 fn compute(op: u32, pattern: &str, input: &str, replacement: &str) -> Result<Value, String> {
     let re = Regex::new(pattern).map_err(|e| format!("invalid pattern: {e}"))?;
     match op {
@@ -120,7 +142,14 @@ fn compute(op: u32, pattern: &str, input: &str, replacement: &str) -> Result<Val
             surface a clean {"e": ...} envelope.
         */
         3 => Ok(json!(re
-            .try_replacen(input, 0, replacement)
+            .try_replacen(
+                input,
+                0,
+                Scratch {
+                    template: replacement,
+                    buf: String::new(),
+                },
+            )
             .map_err(|e| e.to_string())?
             .into_owned())),
         4 => {

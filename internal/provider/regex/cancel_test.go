@@ -10,7 +10,7 @@ import (
 
 func TestRunOpReturnsPromptlyWhenCancelled(t *testing.T) {
 	run(t, opMatch, "a", "a", "") // compile outside the timed section
-	input := strings.Repeat("user=alice@example.com id=12345 role=admin; ", 32_000)
+	input := strings.Repeat("user=alice@example.com id=12345 role=admin; ", 200_000)
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
