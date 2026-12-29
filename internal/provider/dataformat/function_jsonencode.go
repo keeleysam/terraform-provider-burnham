@@ -10,7 +10,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/function"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
-	"github.com/tidwall/pretty"
 )
 
 var _ function.Function = (*JSONEncodeFunction)(nil)
@@ -132,11 +131,14 @@ func (f *JSONEncodeFunction) Run(ctx context.Context, req function.RunRequest, r
 	result := bytes.TrimRight(buf.Bytes(), "\n")
 
 	if width > 0 {
-		// tidwall's Width applies to arrays of scalars only and never to objects,
-		// so an object is always alone on its line and the "}, {" and "[{" shapes
-		// cannot occur. Keys are already sorted, since prepared is a map and
-		// encoding/json sorts map keys, so SortKeys would only redo that work.
-		result = bytes.TrimRight(pretty.PrettyOptions(result, &pretty.Options{Width: width, Indent: indent}), "\n")
+		// Pack arrays of scalars onto a single line when they fit within width
+		// columns; never pack objects, so an object is always alone on its line
+		// and the "}, {", "[{", and "}]" shapes cannot occur.
+		result, err = formatJSONWithWidth(result, indent, width, escapeHTML)
+		if err != nil {
+			resp.Error = function.ConcatFuncErrors(resp.Error, function.NewFuncError("Failed to format JSON: "+err.Error()))
+			return
+		}
 	}
 
 	resp.Error = function.ConcatFuncErrors(resp.Error, resp.Result.Set(ctx, string(result)))

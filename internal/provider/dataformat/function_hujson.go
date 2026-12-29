@@ -15,7 +15,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	"github.com/tailscale/hujson"
-	"github.com/tidwall/pretty"
 )
 
 var _ function.Function = (*HuJSONDecodeFunction)(nil)
@@ -229,12 +228,16 @@ func (f *HuJSONEncodeFunction) Run(ctx context.Context, req function.RunRequest,
 
 	// Everything from here is the hujson-backed path, shared by "width" and "compact".
 	//
-	// Line breaking is decided first: "width" hands the job to tidwall/pretty, whose Width applies to arrays of scalars only and never to objects, so an object is always alone on its line and the "}, {" and "[{" shapes cannot occur. "compact" instead leaves it to hujson.Format's own "fit on one line if it can" packing. hujson.Format preserves line breaks it is given, so whichever decision was made survives.
+	// Line breaking is decided first: "width" packs arrays of scalars onto one line when they fit within width columns and never packs objects, so an object is always alone on its line and the "}, {" and "[{" shapes cannot occur. "compact" instead leaves it to hujson.Format's own "fit on one line if it can" packing. hujson.Format preserves line breaks it is given, so whichever decision was made survives.
 	//
 	// Layout always uses tabs, because hujson.Format re-indents with tabs regardless; a requested indent is applied to the finished output further down.
 	laid := jsonBytes
 	if width > 0 {
-		laid = bytes.TrimRight(pretty.PrettyOptions(jsonBytes, &pretty.Options{Width: width, Indent: "\t"}), "\n")
+		laid, err = formatJSONWithWidth(jsonBytes, "\t", width, false)
+		if err != nil {
+			resp.Error = function.ConcatFuncErrors(resp.Error, function.NewFuncError("Failed to format JSON: "+err.Error()))
+			return
+		}
 	}
 
 	// hujson.Format only emits trailing commas for a document it already considers non-standard, so the leading comment is what opts into them. hujsonencode always emits trailing commas: a caller who wants standard JSON wants jsonencode.
